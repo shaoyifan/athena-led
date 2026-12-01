@@ -131,6 +131,16 @@ msgstr ""
 msgid "Medal Indicator Light"
 msgstr ""
 
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:145
+msgid "Network Interface"
+msgstr ""
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:146
+msgid ""
+"Set the network interface used by 'Upload Speed' and 'Download Speed' modes "
+"(e.g. wan, br-lan, pppoe-wan)"
+msgstr ""
+
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:140
 msgid "NSS"
 msgstr ""

@@ -134,6 +134,17 @@ msgstr "LPASS"
 msgid "Medal Indicator Light"
 msgstr "奖牌指示灯"
 
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:145
+msgid "Network Interface"
+msgstr "网卡接口"
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:146
+msgid ""
+"Set the network interface used by 'Upload Speed' and 'Download Speed' modes "
+"(e.g. wan, br-lan, pppoe-wan)"
+msgstr ""
+"设置 '上传网速' 和 '下载网速' 模式使用的网卡（如 wan、br-lan、pppoe-wan）"
+
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:140
 msgid "NSS"
 msgstr "NSS"

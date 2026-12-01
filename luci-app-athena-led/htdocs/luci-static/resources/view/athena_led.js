@@ -133,6 +133,12 @@ return view.extend({
 		o.rmempty = false;
 		o.placeholder = _('Enter your api url here');
 
+		o = s.option(form.Value, 'NetworkInterface', _('Network Interface'),
+			_('Set the network interface used by \'Upload Speed\' and \'Download Speed\' modes (e.g. wan, br-lan, pppoe-wan)'));
+		o.default = 'wan';
+		o.rmempty = false;
+		o.placeholder = 'wan';
+
 		o = s.option(form.MultiValue, 'TemperatureSensor', _('Temperature Sensor'),
 			_('Select the sensor displayed in the \'Device Temperature\' mode'));
 		o.default = '4';

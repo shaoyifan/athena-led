@@ -23,6 +23,10 @@ thread_local! {
 /// 网速 EMA 平滑窗口（秒），移植自 C 版 monitor.c::net_smoothing_secs
 const NET_SMOOTHING_SECS: f64 = 2.0;
 
+/// 网速采样间隔（毫秒）：高频采样喂给 EMA，让平滑更细腻
+/// 屏幕刷新仍按 args.seconds 里每秒节流一次，避免点阵数字跳太快
+const NET_SAMPLE_MS: u64 = 500;
+
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]
 struct Args {
@@ -146,7 +150,7 @@ async fn main() -> Result<()> {
 }
 
 // ==========================================
-// 网速获取函数 (基于 /proc/net/dev)
+// 网速获取函数 (基于 /sys/class/net/<iface>/statistics/ 驱动层计数, 不受 NSS 旁路影响)
 // ==========================================
 
 /// 格式化网速为可读字符串
@@ -161,24 +165,14 @@ fn format_bytes_speed(bytes_per_sec: f64) -> String {
 }
 
 /// 读取指定网卡的字节数 (rx_bytes, tx_bytes)
+/// 数据源: /sys/class/net/<iface>/statistics/{rx_bytes,tx_bytes} (驱动层计数)
+/// 相比 /proc/net/dev 不受 NSS 硬件旁路影响, 统计更准确
 fn read_net_bytes_for(target_iface: &str) -> (u64, u64) {
-    if let Ok(content) = fs::read_to_string("/proc/net/dev") {
-        for line in content.lines() {
-            // 精确匹配网卡名：去除前导空格后，行以 "接口名:" 开头
-            let trimmed = line.trim_start();
-            if trimmed.starts_with(&format!("{}:", target_iface)) {
-                if let Some((_, data)) = line.split_once(':') {
-                    let parts: Vec<&str> = data.split_whitespace().collect();
-                    if parts.len() >= 9 {
-                        let rx = parts[0].parse::<u64>().unwrap_or(0);  // 接收字节数
-                        let tx = parts[8].parse::<u64>().unwrap_or(0);  // 发送字节数
-                        return (rx, tx);
-                    }
-                }
-            }
-        }
-    }
-    (0, 0)
+    let read_one = |stat: &str| -> Option<u64> {
+        let path = format!("/sys/class/net/{}/statistics/{}", target_iface, stat);
+        fs::read_to_string(path).ok()?.trim().parse::<u64>().ok()
+    };
+    (read_one("rx_bytes").unwrap_or(0), read_one("tx_bytes").unwrap_or(0))
 }
 
 /// EMA 指数移动平均平滑 (移植自 C 版 monitor.c::smooth_rate)
@@ -370,24 +364,36 @@ async fn process_options(
             }
 
             "upload" => {
-                // 实时显示上传网速（每个 IntervalTime 周期内每 1 秒刷新一次）
+                // 上传网速：500ms 采样喂 EMA，每秒写屏一次（屏幕读数不跳太快）
                 let start = Instant::now();
+                let mut last_display = start;
+                let mut first = true;
                 while start.elapsed() < Duration::from_secs(args.seconds) {
                     let speed = get_speed_string(1, &args.net_interface);
-                    // 保留用户配置的侧边指示灯，并点亮上传指示灯 (bit 4)
-                    screen.write_data(&speed, status | 4)?;
-                    time::sleep(Duration::from_secs(1)).await;
+                    if first || last_display.elapsed() >= Duration::from_secs(1) {
+                        // 保留用户配置的侧边指示灯，并点亮上传指示灯 (bit 4)
+                        screen.write_data(&speed, status | 4)?;
+                        last_display = Instant::now();
+                        first = false;
+                    }
+                    time::sleep(Duration::from_millis(NET_SAMPLE_MS)).await;
                 }
             }
 
             "download" => {
-                // 实时显示下载网速（每个 IntervalTime 周期内每 1 秒刷新一次）
+                // 下载网速：500ms 采样喂 EMA，每秒写屏一次（屏幕读数不跳太快）
                 let start = Instant::now();
+                let mut last_display = start;
+                let mut first = true;
                 while start.elapsed() < Duration::from_secs(args.seconds) {
                     let speed = get_speed_string(0, &args.net_interface);
-                    // 保留用户配置的侧边指示灯，并点亮下载指示灯 (bit 8)
-                    screen.write_data(&speed, status | 8)?;
-                    time::sleep(Duration::from_secs(1)).await;
+                    if first || last_display.elapsed() >= Duration::from_secs(1) {
+                        // 保留用户配置的侧边指示灯，并点亮下载指示灯 (bit 8)
+                        screen.write_data(&speed, status | 8)?;
+                        last_display = Instant::now();
+                        first = false;
+                    }
+                    time::sleep(Duration::from_millis(NET_SAMPLE_MS)).await;
                 }
             }
 
@@ -407,7 +413,7 @@ async fn process_options(
                 let start = Instant::now();
                 while start.elapsed() < Duration::from_secs(args.seconds) {
                     let text = match get_nss_load() {
-                        Some(v) => format!("▶{}%", v.trim_end_matches('%')),  // ▶99% (cpu_load_ubi 或流表百分比, 统一补 %)
+                        Some(v) => format!("▶ {}%", v.trim_end_matches('%')),  // ▶99% (cpu_load_ubi 或流表百分比, 统一补 %)
                         None => "▶ --".to_string(),              // qca-nss-drv 未加载 / debugfs 未挂载
                     };
                     screen.write_data(&text, status)?;
