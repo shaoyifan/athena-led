@@ -5,6 +5,10 @@ STOP=99
 USE_PROCD=1
 PROG=/usr/sbin/athena-led
 
+CRON_FILE="/etc/crontabs/root"
+CRON_BEGIN="# athena-led schedule begin"
+CRON_END="# athena-led schedule end"
+
 check_binary() {
     if [ ! -x "$PROG" ]; then
         logger -t athena-led -p daemon.error "Binary $PROG not found or not executable"
@@ -13,9 +17,60 @@ check_binary() {
     return 0
 }
 
+# 将 HH:MM 转为 cron 的 "分 时" 字段
+parse_hhmm() {
+    local t="$1" hh mm
+    echo "$t" | grep -qE '^([01][0-9]|2[0-3]):[0-5][0-9]$' || return 1
+    hh=${t%%:*}
+    mm=${t##*:}
+    hh=${hh#0}
+    mm=${mm#0}
+    echo "$mm $hh"
+}
+
+# 按 UCI 配置同步定时开关 crontab（仅管理标记块，不影响其它条目）
+sync_schedule() {
+    local cfg="$1"
+    local sched_enabled on_time off_time on_cron off_cron
+
+    config_get_bool sched_enabled "$cfg" 'ScheduleEnabled' '0'
+    config_get on_time "$cfg" 'ScheduleOnTime' '08:30'
+    config_get off_time "$cfg" 'ScheduleOffTime' '01:00'
+
+    if [ -f "$CRON_FILE" ]; then
+        sed -i "/^${CRON_BEGIN}\$/,/^${CRON_END}\$/d" "$CRON_FILE"
+    fi
+
+    if [ "$sched_enabled" -eq 1 ]; then
+        on_cron=$(parse_hhmm "$on_time") || {
+            logger -t athena-led -p daemon.error "Invalid ScheduleOnTime: $on_time"
+            return 1
+        }
+        off_cron=$(parse_hhmm "$off_time") || {
+            logger -t athena-led -p daemon.error "Invalid ScheduleOffTime: $off_time"
+            return 1
+        }
+        touch "$CRON_FILE"
+        if [ -s "$CRON_FILE" ] && [ "$(tail -n 1 "$CRON_FILE")" != "" ]; then
+            echo "" >> "$CRON_FILE"
+        fi
+        cat >> "$CRON_FILE" <<EOF
+${CRON_BEGIN}
+${on_cron} * * * uci set athena_led.config.Enabled='1' && uci commit athena_led && /etc/init.d/athena_led reload
+${off_cron} * * * uci set athena_led.config.Enabled='0' && uci commit athena_led && /etc/init.d/athena_led reload
+${CRON_END}
+EOF
+    fi
+
+    /etc/init.d/cron restart >/dev/null 2>&1
+}
+
 start_service() {
     config_load 'athena_led'
     local cfg='config'
+
+    # 定时规则与 Enabled 无关，需先于下面的启用判断同步
+    sync_schedule "$cfg"
 
     config_get_bool enabled "$cfg" 'Enabled' '0'
     if [ "$enabled" -eq 0 ]; then

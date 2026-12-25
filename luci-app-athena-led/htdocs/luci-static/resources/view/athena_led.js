@@ -73,6 +73,120 @@ return view.extend({
 		o.default = '0';
 		o.rmempty = false;
 
+		var validateTime = function(section_id, value) {
+			if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value))
+				return _('Invalid time format, use HH:MM (00:00-23:59)');
+			return true;
+		};
+
+		// 将时间输入框升级为浏览器原生时间选择控件 (HH:MM)，UCI 字段与格式保持不变
+		var findTextInput = function(root) {
+			if (!root || !root.querySelectorAll)
+				return null;
+			var inputs = root.querySelectorAll('input');
+			for (var i = 0; i < inputs.length; i++) {
+				if (inputs[i].type === 'text')
+					return inputs[i];
+			}
+			var nodes = root.querySelectorAll('*');
+			for (var j = 0; j < nodes.length; j++) {
+				if (nodes[j].shadowRoot) {
+					var hit = findTextInput(nodes[j].shadowRoot);
+					if (hit)
+						return hit;
+				}
+			}
+			return null;
+		};
+
+		var applyTimePicker = function(option, tip) {
+			var originalRender = option.render.bind(option);
+			option.render = function(section_id) {
+				var node = originalRender(section_id);
+				var input = (this.input && this.input.tagName === 'INPUT') ? this.input : findTextInput(node);
+				if (input) {
+					input.setAttribute('type', 'time');
+					input.setAttribute('step', '60');
+					if (tip)
+						input.setAttribute('title', tip);
+				}
+				return node;
+			};
+		};
+
+		// 定时开关与开启/关闭时间排在同一行，中间以 "-" 表示时间段；UCI 字段与 depends 逻辑不变
+		var injectScheduleStyle = function() {
+			if (document.getElementById('athena-led-schedule-style'))
+				return;
+			var style = E('style', { 'id': 'athena-led-schedule-style' });
+			style.textContent = [
+				'.cbi-value.athena-sched-inline:not(.hide):not(.cbi-hidden):not([hidden]) {',
+				'  display: inline-flex; align-items: center; vertical-align: middle;',
+				'  border: 0; padding: 0 16px 0 0; margin: 0;',
+				'}',
+				'.cbi-value.athena-sched-inline .cbi-value-title {',
+				'  padding: 0 6px 0 0; margin: 0; font-weight: 600; white-space: nowrap;',
+				'}',
+				'.cbi-value.athena-sched-inline .cbi-value-field { display: inline-flex; align-items: center; }',
+				'.cbi-value.athena-sched-inline .cbi-section-descr,',
+				'.cbi-value.athena-sched-inline .cbi-value-description { display: none; }',
+				'.cbi-value.athena-sched-time .cbi-value-title { display: none; }',
+				'.cbi-value.athena-sched-inline input[type="time"] { width: 116px; }',
+				'.athena-sched-sep { color: #6c757d; font-weight: 600; margin-left: 4px; }',
+				'.athena-sched-note { color: #6c757d; font-size: 12px; padding: 0 0 10px; }'
+			].join('\n');
+			document.head.appendChild(style);
+		};
+
+		var inlineSchedule = function(option, extraClass, sep) {
+			var originalRender = option.render.bind(option);
+			option.render = function(section_id) {
+				var node = originalRender(section_id);
+				if (node && node.classList) {
+					node.classList.add('athena-sched-inline');
+					if (extraClass)
+						node.classList.add(extraClass);
+				}
+				if (sep && node)
+					node.appendChild(E('span', { 'class': 'athena-sched-sep' }, '-'));
+				return node;
+			};
+		};
+
+		injectScheduleStyle();
+
+		o = s.option(form.Flag, 'ScheduleEnabled', _('Scheduled On/Off'),
+			_('Automatically turn the LED display on and off at the specified times'));
+		o.default = '0';
+		o.rmempty = false;
+		inlineSchedule(o);
+
+		o = s.option(form.Value, 'ScheduleOnTime', _('Turn On Time'),
+			_('Time to turn on the LED display (HH:MM, 24-hour)'));
+		o.default = '08:30';
+		o.rmempty = false;
+		o.placeholder = '08:30';
+		o.depends('ScheduleEnabled', '1');
+		o.validate = validateTime;
+		applyTimePicker(o, _('Time to turn on the LED display (HH:MM, 24-hour)'));
+		inlineSchedule(o, 'athena-sched-time', true);
+
+		o = s.option(form.Value, 'ScheduleOffTime', _('Turn Off Time'),
+			_('Time to turn off the LED display (HH:MM, 24-hour)'));
+		o.default = '01:00';
+		o.rmempty = false;
+		o.placeholder = '01:00';
+		o.depends('ScheduleEnabled', '1');
+		o.validate = validateTime;
+		applyTimePicker(o, _('Time to turn off the LED display (HH:MM, 24-hour)'));
+		inlineSchedule(o, 'athena-sched-time');
+
+		o = s.option(form.DummyValue, '_scheduleHint', '');
+		o.render = function() {
+			return E('div', { 'class': 'athena-sched-note' },
+				_('Automatically turn the LED display on and off at the specified times'));
+		};
+
 		o = s.option(form.ListValue, 'IntervalTime', _('LED Interval Time'),
 			_('Set the refresh interval of the LED screen'));
 		o.default = '5';

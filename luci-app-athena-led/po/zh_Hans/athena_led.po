@@ -134,6 +134,10 @@ msgstr "LPASS"
 msgid "Medal Indicator Light"
 msgstr "奖牌指示灯"
 
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:78
+msgid "Invalid time format, use HH:MM (00:00-23:59)"
+msgstr "时间格式无效，请使用 HH:MM（00:00-23:59）"
+
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:145
 msgid "Network Interface"
 msgstr "网卡接口"
@@ -144,6 +148,10 @@ msgid ""
 "(e.g. wan, br-lan, pppoe-wan)"
 msgstr ""
 "设置 '上传网速' 和 '下载网速' 模式使用的网卡（如 wan、br-lan、pppoe-wan）"
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:83
+msgid "Automatically turn the LED display on and off at the specified times"
+msgstr "在指定时间自动开启和关闭 LED 显示"
 
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:140
 msgid "NSS"
@@ -170,9 +178,29 @@ msgstr "秒"
 msgid "Select the sensor displayed in the 'Device Temperature' mode"
 msgstr "选择 '设备温度' 模式下显示的传感器"
 
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:88
+msgid "Time to turn on the LED display (HH:MM, 24-hour)"
+msgstr "开启 LED 显示的时间（HH:MM，24 小时制）"
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:96
+msgid "Time to turn off the LED display (HH:MM, 24-hour)"
+msgstr "关闭 LED 显示的时间（HH:MM，24 小时制）"
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:95
+msgid "Turn Off Time"
+msgstr "关闭时间"
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:87
+msgid "Turn On Time"
+msgstr "开启时间"
+
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:130
 msgid "Set the URL for retrieving text in 'Remote Text' mode"
 msgstr "设置 '远程文本' 模式下获取文本的 URL"
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:82
+msgid "Scheduled On/Off"
+msgstr "定时开关"
 
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:87
 msgid "Set the brightness level of the LED screen"

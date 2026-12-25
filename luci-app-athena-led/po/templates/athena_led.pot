@@ -131,6 +131,14 @@ msgstr ""
 msgid "Medal Indicator Light"
 msgstr ""
 
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:83
+msgid "Automatically turn the LED display on and off at the specified times"
+msgstr ""
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:78
+msgid "Invalid time format, use HH:MM (00:00-23:59)"
+msgstr ""
+
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:145
 msgid "Network Interface"
 msgstr ""
@@ -147,6 +155,10 @@ msgstr ""
 
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:139
 msgid "NSS-TOP"
+msgstr ""
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:82
+msgid "Scheduled On/Off"
 msgstr ""
 
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:120
@@ -190,6 +202,22 @@ msgstr ""
 
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:77
 msgid "Set the refresh interval of the LED screen"
+msgstr ""
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:88
+msgid "Time to turn on the LED display (HH:MM, 24-hour)"
+msgstr ""
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:96
+msgid "Time to turn off the LED display (HH:MM, 24-hour)"
+msgstr ""
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:95
+msgid "Turn Off Time"
+msgstr ""
+
+#: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:87
+msgid "Turn On Time"
 msgstr ""
 
 #: luci-app-athena-led/htdocs/luci-static/resources/view/athena_led.js:99
