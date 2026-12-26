@@ -99,19 +99,30 @@ return view.extend({
 			return null;
 		};
 
-		var applyTimePicker = function(option, tip) {
+		// LuCI 2.0 的 option.render(option_index, section_id, in_table) 返回 Promise，
+		// 包装时必须原样转发所有参数并链式处理解析后的 DOM 节点
+		var wrapRender = function(option, callback) {
 			var originalRender = option.render.bind(option);
-			option.render = function(section_id) {
-				var node = originalRender(section_id);
-				var input = (this.input && this.input.tagName === 'INPUT') ? this.input : findTextInput(node);
+			option.render = function() {
+				var args = Array.prototype.slice.call(arguments);
+				return Promise.resolve(originalRender.apply(null, args)).then(function(node) {
+					if (node)
+						callback(node);
+					return node;
+				});
+			};
+		};
+
+		var applyTimePicker = function(option, tip) {
+			wrapRender(option, function(node) {
+				var input = (option.input && option.input.tagName === 'INPUT') ? option.input : findTextInput(node);
 				if (input) {
 					input.setAttribute('type', 'time');
 					input.setAttribute('step', '60');
 					if (tip)
 						input.setAttribute('title', tip);
 				}
-				return node;
-			};
+			});
 		};
 
 		// 定时开关与开启/关闭时间排在同一行，中间以 "-" 表示时间段；UCI 字段与 depends 逻辑不变
@@ -139,18 +150,15 @@ return view.extend({
 		};
 
 		var inlineSchedule = function(option, extraClass, sep) {
-			var originalRender = option.render.bind(option);
-			option.render = function(section_id) {
-				var node = originalRender(section_id);
-				if (node && node.classList) {
+			wrapRender(option, function(node) {
+				if (node.classList) {
 					node.classList.add('athena-sched-inline');
 					if (extraClass)
 						node.classList.add(extraClass);
 				}
-				if (sep && node)
+				if (sep && node.appendChild)
 					node.appendChild(E('span', { 'class': 'athena-sched-sep' }, '-'));
-				return node;
-			};
+			});
 		};
 
 		injectScheduleStyle();

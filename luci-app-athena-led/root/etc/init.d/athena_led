@@ -32,29 +32,27 @@ parse_hhmm() {
 sync_schedule() {
     local cfg="$1"
     local sched_enabled on_time off_time on_cron off_cron
+    local tmp_base="/tmp/athena-led.cron.$$"
+    local tmp_block="${tmp_base}.block"
+    local tmp_new="${tmp_base}.new"
 
     config_get_bool sched_enabled "$cfg" 'ScheduleEnabled' '0'
     config_get on_time "$cfg" 'ScheduleOnTime' '08:30'
     config_get off_time "$cfg" 'ScheduleOffTime' '01:00'
 
-    if [ -f "$CRON_FILE" ]; then
-        sed -i "/^${CRON_BEGIN}\$/,/^${CRON_END}\$/d" "$CRON_FILE"
-    fi
-
+    : > "$tmp_block"
     if [ "$sched_enabled" -eq 1 ]; then
         on_cron=$(parse_hhmm "$on_time") || {
             logger -t athena-led -p daemon.error "Invalid ScheduleOnTime: $on_time"
+            rm -f "$tmp_block" "$tmp_new"
             return 1
         }
         off_cron=$(parse_hhmm "$off_time") || {
             logger -t athena-led -p daemon.error "Invalid ScheduleOffTime: $off_time"
+            rm -f "$tmp_block" "$tmp_new"
             return 1
         }
-        touch "$CRON_FILE"
-        if [ -s "$CRON_FILE" ] && [ "$(tail -n 1 "$CRON_FILE")" != "" ]; then
-            echo "" >> "$CRON_FILE"
-        fi
-        cat >> "$CRON_FILE" <<EOF
+        cat >> "$tmp_block" <<EOF
 ${CRON_BEGIN}
 ${on_cron} * * * uci set athena_led.config.Enabled='1' && uci commit athena_led && /etc/init.d/athena_led reload
 ${off_cron} * * * uci set athena_led.config.Enabled='0' && uci commit athena_led && /etc/init.d/athena_led reload
@@ -62,7 +60,25 @@ ${CRON_END}
 EOF
     fi
 
-    /etc/init.d/cron restart >/dev/null 2>&1
+    if [ -f "$CRON_FILE" ]; then
+        sed "/^${CRON_BEGIN}\$/,/^${CRON_END}\$/d" "$CRON_FILE" > "$tmp_new"
+    else
+        : > "$tmp_new"
+    fi
+    if [ -s "$tmp_block" ]; then
+        if [ -s "$tmp_new" ] && [ "$(tail -n 1 "$tmp_new")" != "" ]; then
+            echo "" >> "$tmp_new"
+        fi
+        cat "$tmp_block" >> "$tmp_new"
+    fi
+
+    # 仅在内容变化时重写 crontab 并重启 crond，避免定时 reload 时杀掉自身 cron 任务
+    if ! cmp -s "$CRON_FILE" "$tmp_new"; then
+        cp "$tmp_new" "$CRON_FILE"
+        /etc/init.d/cron restart >/dev/null 2>&1
+    fi
+
+    rm -f "$tmp_block" "$tmp_new"
 }
 
 start_service() {
